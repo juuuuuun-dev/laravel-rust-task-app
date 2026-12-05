@@ -33,4 +33,10 @@ export default defineConfig({
         // The app writes to storage/ and Cargo to target/: neither is a change to the frontend.
         watch: { ignored: ['**/storage/**', '**/target/**'] },
     },
+    test: {
+        environment: 'jsdom',
+        globals: true,
+        setupFiles: ['resources/js/test/setup.ts'],
+        include: ['resources/js/**/*.test.{ts,tsx}'],
+    },
 });
