@@ -1,5 +1,6 @@
 use app::http::handlers::tasks;
 use app::models::Task;
+use laravel::http::client;
 use laravel::testing::prelude::*;
 
 #[laravel::test]
@@ -91,6 +92,44 @@ async fn a_blank_description_is_stored_as_null(app: Application) -> laravel::Res
 
     app.assert_database_has("tasks", json!({ "title": "Write post", "description": null }))
         .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn tasks_index_includes_todays_tokyo_weather(app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with(
+        "api.open-meteo.com/*",
+        json!({
+            "current": { "temperature_2m": 12.3, "weather_code": 1 },
+            "daily": { "temperature_2m_max": [15.0], "temperature_2m_min": [8.0] },
+        }),
+    );
+
+    app.get(route!(tasks::index)?)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Tasks/Index")
+        .has("weather")
+        .equals("weather.temperature", 12.3)
+        .equals("weather.high", 15.0)
+        .equals("weather.low", 8.0)
+        .equals("weather.description", "Partly cloudy");
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn tasks_index_still_renders_when_the_weather_api_is_unreachable(app: Application) -> laravel::Result<()> {
+    let _http = client::fake().with("api.open-meteo.com/*", client::failed_connection());
+
+    app.get(route!(tasks::index)?)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Tasks/Index")
+        .equals("weather", serde_json::Value::Null);
 
     Ok(())
 }

@@ -3,6 +3,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 
 use crate::models::Task;
+use crate::weather;
 
 #[laravel::input(fills = Task)]
 #[validate(anyone)]
@@ -15,8 +16,9 @@ pub struct StoreTask {
 
 pub async fn index() -> laravel::Result<Page> {
     let tasks = Task::query().order_by(Task::id.desc()).get().await?;
+    let weather = weather::tokyo().await;
 
-    Ok(inertia::render("Tasks/Index", props! { tasks }))
+    Ok(inertia::render("Tasks/Index", props! { tasks, weather }))
 }
 
 pub async fn store(Valid(input): Valid<StoreTask>) -> laravel::Result<Redirect> {
