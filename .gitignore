@@ -15,3 +15,6 @@
 # Local environment
 .env
 /.cargo/config.local.toml
+
+# Claude Code: personal overrides, never shared via the repo
+/.claude/settings.local.json
