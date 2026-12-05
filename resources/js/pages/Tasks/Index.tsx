@@ -67,7 +67,7 @@ export default function Index({ tasks }: Props) {
                                     }`}
                                 >
                                     <span aria-hidden="true">
-                                        {task.completed ? '[x] ' : '[ ] '}
+                                        {task.completed ? '🙆 ' : ' '}
                                     </span>
                                     {task.title}
                                 </button>
