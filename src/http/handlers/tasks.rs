@@ -9,6 +9,8 @@ use crate::models::Task;
 pub struct StoreTask {
     #[validate(required, max_length(120))]
     pub title: String,
+    #[validate(max_length(1000))]
+    pub description: Option<String>,
 }
 
 pub async fn index() -> laravel::Result<Page> {

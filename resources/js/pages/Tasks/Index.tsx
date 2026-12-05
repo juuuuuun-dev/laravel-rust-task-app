@@ -1,22 +1,23 @@
 import { Form, Head } from '@inertiajs/react';
- 
+
 type Task = {
     id: number;
     title: string;
+    description: string | null;
     completed: boolean;
 };
- 
+
 type Props = {
     tasks: Task[];
 };
- 
+
 export default function Index({ tasks }: Props) {
     return (
         <>
             <Head title="Tasks" />
             <main className="mx-auto max-w-xl px-4 py-10">
                 <h1 className="text-2xl font-bold text-neutral-900">Tasks</h1>
- 
+
                 <Form action="/tasks" method="post" resetOnSuccess className="mt-6">
                     {({ errors, processing }) => (
                         <div>
@@ -46,33 +47,47 @@ export default function Index({ tasks }: Props) {
                                     {errors.title}
                                 </p>
                             )}
+
+                            <label htmlFor="task-description" className="sr-only">
+                                Task description
+                            </label>
+                            <textarea
+                                id="task-description"
+                                name="description"
+                                rows={2}
+                                placeholder="Description (optional)"
+                                aria-invalid={Boolean(errors.description)}
+                                aria-describedby={errors.description ? 'task-description-error' : undefined}
+                                className="mt-2 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
+                            />
+                            {errors.description && (
+                                <p id="task-description-error" className="mt-2 text-sm text-red-600">
+                                    {errors.description}
+                                </p>
+                            )}
                         </div>
                     )}
                 </Form>
- 
+
                 <ul className="mt-6 divide-y divide-neutral-200 border-t border-b border-neutral-200">
                     {tasks.map((task) => (
-                        <li
-                            key={task.id}
-                            className="flex items-center justify-between gap-3 py-3"
-                        >
+                        <li key={task.id} className="flex items-center justify-between gap-3 py-3">
                             <Form action={`/tasks/${task.id}`} method="patch">
                                 <button
                                     type="submit"
                                     aria-pressed={task.completed}
                                     className={`text-left text-sm ${
-                                        task.completed
-                                            ? 'text-neutral-400 line-through'
-                                            : 'text-neutral-900'
+                                        task.completed ? 'text-neutral-400 line-through' : 'text-neutral-900'
                                     }`}
                                 >
-                                    <span aria-hidden="true">
-                                        {task.completed ? '🙆 ' : ' '}
-                                    </span>
+                                    <span aria-hidden="true">{task.completed ? '🙆 ' : ' '}</span>
                                     {task.title}
+                                    {task.description && (
+                                        <span className="mt-1 block text-xs text-neutral-500">{task.description}</span>
+                                    )}
                                 </button>
                             </Form>
- 
+
                             <Form action={`/tasks/${task.id}`} method="delete">
                                 <button
                                     type="submit"
