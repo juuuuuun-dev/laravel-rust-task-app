@@ -1,27 +1,27 @@
 ---
 name: queues-and-workflows
-description: Laravel for Rust で、キューに入れるジョブ、永続的なワークフロー、イベント、リスナー、スケジュールされたタスク、並行するバックグラウンド処理を作る。ジョブ、ワークフロー、イベント、リスナー、スケジュールされたタスクを追加するときに使う。
+description: Builds queued jobs, durable workflows, events, listeners, scheduled tasks, and concurrent background work in Laravel for Rust. Use when adding jobs, workflows, events, listeners, or scheduled tasks.
 ---
 
-# キュー、ワークフロー、イベント、スケジュール
+# Queues, Workflows, Events & Scheduling
 
-詳細は、インストール済みフレームワークのドキュメント（`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` で場所を確認）を参照してください：`queues.md`、`workflows.md`、`events.md`、`scheduling.md`、`tasks.md`。
+Consult the installed framework docs (locate via `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`) for full details: `queues.md`, `workflows.md`, `events.md`, `scheduling.md`, and `tasks.md`.
 
-## 適切な仕組みを選ぶ
+## Choosing the Right Primitive
 
-- リクエストのスレッドから切り離し、リトライと永続性を持たせて実行したい処理（Webhook の送信、アップロードの処理、エクスポートの生成など）には、キューに入れるジョブ（`src/jobs/`）を使います。
-- 何時間・何日にもわたる、ステップの間に待機する、外部からのコールバックや Webhook を待って一時停止する、といった長時間かかる複数ステップの処理には、ワークフロー（`src/workflows/`）を使います。
-- 主となる処理から副作用を切り離したい場合は、イベント（`src/events/`）と `#[listener]` 関数（`src/listeners/`）を使います（例：`OrderPlaced` をきっかけに領収書メールの送信と監査ログの記録を行う）。
-- クラッシュ時の永続性やリトライが不要な、プロセス内の軽い並行処理には `laravel::task`（`tasks.md`）を使います。
+- Use a queued job (`src/jobs/`) for work that should run off the request thread with retries and durability (sending webhooks, processing uploads, generating exports).
+- Use a workflow (`src/workflows/`) for long-running multi-step processes that span hours or days, sleep between steps, or pause waiting for external callbacks/webhooks.
+- Use events (`src/events/`) and `#[listener]` functions (`src/listeners/`) to decouple side effects from a primary action (e.g., `OrderPlaced` triggering receipt email and audit logging).
+- Use `laravel::task` (`tasks.md`) for lightweight in-process concurrency that does not need crash durability or retries.
 
-## 重大なハマりどころと規約
+## Critical Footguns & Conventions
 
-- Laravel は `#[job]`、`#[workflow]`、`#[listener]`、`#[command]`、`#[schedule]` をクレート全体から自動で見つけますが、それは Rust がコンパイルするモジュールの中**だけ**です。新しいモジュールは必ず `src/lib.rs` に、サブモジュールは `mod.rs` に宣言してください。`mod` の行を書き忘れると、Rust は警告なしにそのファイルを無視し、中のものは何も実行されません。
-- ジョブ、ワークフロー、イベントの構造体には、所有した値や ID を持たせてください（借用した参照は持たせない）。ジョブとワークフローには `Queueable` を、イベントには `Event` を derive します。
-- データベースを使うキューやワークフローを使う場合は、`laravel::queue::tables!()` や `laravel::workflow::tables!()` を使ったマイグレーションを追加してください（新しいアプリケーションには、既定ではワークフロー用のテーブルが含まれていません）。
-- ワークフローでは、再実行（リプレイ）しても `handle` の結果が変わらないようにします。副作用や結果が毎回変わりうる読み取りはすべて `run.step("name", ...)` の中に入れ、待機は `run.sleep(...)` や待ち受けで中断してください。`tokio::time::sleep` でワーカーのスレッドを止めてはいけません。
-- `src/console/mod.rs` のスケジュールのコールバックは薄く保ちます。ジョブをディスパッチするかアクション関数を呼び出すようにし、中のロジックを `schedule:run` を実行せずに直接テストできるようにしてください。
-- テストでは、`let queue = queue::fake();` でフェイクにしない限り、既定ですべてのジョブが `sync` 接続で実行されることに注意してください。
+- Laravel discovers `#[job]`, `#[workflow]`, `#[listener]`, `#[command]`, and `#[schedule]` automatically across your crate, **only** in modules that Rust compiles. Always declare new modules in `src/lib.rs` and submodules in `mod.rs`—if you forget a `mod` line, Rust skips the file without a warning and nothing in it runs.
+- Store owned values or IDs (never borrowed references) in job, workflow, and event structs. Derive `Queueable` on jobs and workflows, and `Event` on events.
+- When using database-backed queues or workflows, add migrations using `laravel::queue::tables!()` or `laravel::workflow::tables!()` (new applications do not include workflow tables by default).
+- In workflows, keep `handle` deterministic across replays: wrap every side effect or non-deterministic read inside `run.step("name", ...)` and suspend with `run.sleep(...)` or waits—never block a worker thread with `tokio::time::sleep`.
+- Keep scheduled callbacks in `src/console/mod.rs` thin: dispatch a job or call an action function so the underlying logic can be tested directly without running `schedule:run`.
+- Remember that tests route all jobs to the `sync` connection by default unless faked with `let queue = queue::fake();`.
 
 ```rust
 // src/jobs/process_podcast.rs
@@ -39,7 +39,7 @@ impl ProcessPodcast {
     pub async fn handle(self) -> laravel::Result<()> {
         let podcast = Podcast::find_or_fail(self.podcast_id).await?;
 
-        // ポッドキャストを処理する...
+        // Process the podcast...
         let _ = podcast;
 
         Ok(())

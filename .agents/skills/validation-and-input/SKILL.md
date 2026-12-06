@@ -1,24 +1,24 @@
 ---
 name: validation-and-input
-description: Laravel for Rust で、リクエストボディ、クエリ文字列、フォーム、アップロード、カスタムルールのバリデーションを行う。入力構造体やクエリ構造体を定義するとき、リクエストをバリデーションするとき、PATCH での更新を扱うとき、カスタムバリデーションルールを書くときに使う。
+description: Validates request bodies, query strings, forms, uploads, and custom rules in Laravel for Rust. Use when defining input or query structs, validating requests, handling PATCH updates, or writing custom validation rules.
 ---
 
-# バリデーションと型付きのリクエスト入力
+# Validation & Typed Request Input
 
-ルールの一覧、入れ子・リストのバリデーション、カスタムメッセージ、カスタムルールの API については、`<docs>/validation.md` と `<docs>/requests.md`（`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` で場所を確認）を参照してください。
+Consult `<docs>/validation.md` and `<docs>/requests.md` (locate via `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`) for the full rule catalog, nested/list validation, custom messages, and custom rule APIs.
 
-## 基本ルールとハマりどころ
+## Core Rules & Footguns
 
-- Axum の `Form<T>`、`Json<T>`、`Query<T>` エクストラクタは使わないでください。Laravel のエラー処理を通らず、プレーンテキストで応答してしまいます。ボディには必ず Laravel の `Valid<T>`（`#[laravel::input]`）、クエリ文字列には `Query<T>`（`#[laravel::query]`）を使います。
-- ボディの入力とクエリ文字列は厳密に分かれています。`Valid<T>` と `request.parse()` はリクエストボディだけを読み、`Query<T>` と `request.query()` はクエリ文字列だけを読みます。
-- `Valid<T>` はリクエストボディを消費するため、ハンドラの最後の引数にする必要があります。バリデーション済みの入力と `Request` の両方が必要な場合は、両方を受け取るのではなく、最後の引数に `ValidRequest<T>` を受け取ってください。
-- リクエストからバリデーションするすべての `#[laravel::input]` 構造体は、`#[validate(anyone)]`、`#[validate(authenticated)]`、または `ValidatesRequest::authorize` フックで、誰が送信してよいかを宣言する必要があります。省略するとコンパイルに失敗します。
-- `#[validate(...)]` のルールの引数はカッコで書きます（例：`max_length(255)`、`min_value(1)`、`unique(Post::title)`、`exists(Post::id)`）。Rust のフィールドの型で保証されるので、`string` や `integer` のような型のルールは不要です。
-- フォームがモデルに書き込む場合は `fills = Model`（`#[laravel::input(fills = Post)]`）を付けます。こうすると `create!(Post { ..form })` は宣言されたフィールドだけを埋め、余分に送られてきたフィールドは無視します。
-- NULL を許すフィールドには `Option<T>` を使います（空のテキスト入力は、既定のミドルウェアによって前後の空白が削られ `null` に変換されます）。`PATCH` や部分更新のフォームで、「フィールドがない」は「今の値を保つ」、`null` は「値を消す」という意味にしたい場合は `Sometimes<T>` を使います。
-- 金額や正確な小数の値には `laravel::numeric::Decimal` を使います（`f64` は使わない）。
-- 絞り込み・検索の構造体には `#[laravel::query]` を付け、`Query<T>` で取り出します。フォールバックのあるフィールド（`Option<T>`、`#[default]`、`#[default = value]`）は寛容で、不正な値や空のクエリパラメータはページをエラーにせず、フォールバックの値に戻ります。
-- 1か所でしか使わないカスタムルールは、それを使うハンドラのファイルに置きます。再利用する `ValidationRule` の実装は `src/rules.rs` または `src/rules/` に置きます。
+- Never use Axum's `Form<T>`, `Json<T>`, or `Query<T>` extractors—they skip Laravel's error handling and respond with plain text. Always use Laravel's `Valid<T>` (`#[laravel::input]`) for bodies and `Query<T>` (`#[laravel::query]`) for query strings.
+- Body input and query strings are strictly separated. `Valid<T>` and `request.parse()` read only the request body; `Query<T>` and `request.query()` read only the query string.
+- `Valid<T>` consumes the request body and must be the handler's last argument. If your handler needs both validated input and `Request`, take `ValidRequest<T>` as the last argument instead of both.
+- Every `#[laravel::input]` struct validated from a request must declare who may submit it via `#[validate(anyone)]`, `#[validate(authenticated)]`, or a `ValidatesRequest::authorize` hook—omitting it fails to compile.
+- Use parenthesized rule arguments in `#[validate(...)]` (e.g., `max_length(255)`, `min_value(1)`, `unique(Post::title)`, `exists(Post::id)`). You do not need type rules like `string` or `integer` because the Rust field types enforce them.
+- Attach `fills = Model` (`#[laravel::input(fills = Post)]`) when the form writes to a model so `create!(Post { ..form })` only fills declared fields and ignores any extra submitted fields.
+- Use `Option<T>` for nullable fields (empty text inputs are trimmed and converted to `null` by default middleware). Use `Sometimes<T>` for `PATCH` or partial-update forms where a missing field means "keep current value" and `null` means "clear it".
+- Use `laravel::numeric::Decimal` (never `f64`) for money and exact decimal values.
+- Mark filter/search structs with `#[laravel::query]` and extract them with `Query<T>`. Fields with fallbacks (`Option<T>`, `#[default]`, `#[default = value]`) are lenient—bad or blank query parameters fall back cleanly instead of failing the page.
+- Keep one-off custom rules in the handler file that uses them; place reusable `ValidationRule` implementations in `src/rules.rs` or `src/rules/`.
 
 ```rust
 use laravel::model::create;
