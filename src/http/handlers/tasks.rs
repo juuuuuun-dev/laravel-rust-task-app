@@ -3,7 +3,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 
 use crate::models::Task;
-use crate::weather;
+use crate::services::weather;
 
 #[laravel::input(fills = Task)]
 #[validate(anyone)]

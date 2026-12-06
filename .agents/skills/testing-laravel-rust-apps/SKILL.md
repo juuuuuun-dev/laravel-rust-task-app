@@ -1,33 +1,33 @@
 ---
 name: testing-laravel-rust-apps
-description: Writes straightforward, high-signal tests for Laravel for Rust applications using HTTP feature tests, subsystem fakes, and direct tests for jobs, listeners, and scheduled logic. Use when adding or updating tests under tests/.
+description: HTTP フィーチャーテスト、サブシステムのフェイク、ジョブ・リスナー・スケジュール処理の直接テストを使って、Laravel for Rust アプリケーションのシンプルで価値の高いテストを書く。tests/ 配下のテストを追加・更新するときに使う。
 ---
 
-# Testing Laravel for Rust Applications
+# Laravel for Rust アプリケーションのテスト
 
-Consult `<docs>/testing.md` (found via `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`) and the `# Testing` section of any subsystem guide (`queues.md`, `mail.md`, `events.md`, `notifications.md`, `http-client.md`, `filesystem.md`) for exact assertion methods.
+正確なアサーションメソッドについては、`<docs>/testing.md`（`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` で場所を確認）と、各サブシステムのガイド（`queues.md`、`mail.md`、`events.md`、`notifications.md`、`http-client.md`、`filesystem.md`）の `# Testing` セクションを参照してください。
 
-## Core Testing Philosophy
+## テストの基本的な考え方
 
-- Test your application, never the framework. Assume routing, built-in validation rules, middleware plumbing, queue workers, and `schedule:run` work—do not write tests that manually invoke `schedule:run` or verify framework internals.
-- Lead with straightforward HTTP feature tests. Send real requests through `app.get`, `app.post`, `app.put`, `app.patch`, and `app.delete`, fake side-effect subsystems, and assert the response, database state, and dispatched work.
-- Test jobs, listeners, and scheduled logic directly in their own test files. Organize scheduled tasks so the underlying job or function can be called directly in a dedicated test file rather than through the scheduler.
-- Test observable behavior with the real test database (never mock the query builder) and framework fakes. Create test records inline with named factory states (e.g., `User::factory().unverified().create()`), and prefer real tests over throwaway verification scripts.
+- テストするのは自分のアプリケーションであり、フレームワークではありません。ルーティング、組み込みのバリデーションルール、ミドルウェアの仕組み、キューワーカー、`schedule:run` は動くものとし、`schedule:run` を手動で呼び出すテストや、フレームワークの内部を確かめるテストは書かないでください。
+- まずはシンプルな HTTP フィーチャーテストから書きます。`app.get`、`app.post`、`app.put`、`app.patch`、`app.delete` で実際のリクエストを送り、副作用のあるサブシステムをフェイクにして、レスポンス、データベースの状態、ディスパッチされた処理をアサートします。
+- ジョブ、リスナー、スケジュール処理は、それぞれ専用のテストファイルで直接テストします。スケジュールされたタスクは、スケジューラを通さずに、中のジョブや関数を専用のテストファイルから直接呼び出せるように整理してください。
+- 観察できる振る舞いを、本物のテスト用データベース（クエリビルダーはモックしない）とフレームワークのフェイクを使ってテストします。テスト用のレコードは名前付きのファクトリの状態でその場で作り（例：`User::factory().unverified().create()`）、使い捨ての確認用スクリプトより本物のテストを優先してください。
 
-### Endpoint Coverage Checklist
+### エンドポイントのカバレッジのチェックリスト
 
-For each endpoint you add or change, cover the applicable boundaries:
+追加・変更したエンドポイントごとに、当てはまる境界をカバーします。
 
-- Unauthenticated request (redirects to login for web routes; `401` for API routes).
-- Unauthorized or cross-tenant request (`403`, or `404` when another tenant must not learn a record exists).
-- Invalid input (assert the validation error on the expected field).
-- Valid happy path (assert both the response/redirect and persisted DB state / dispatched side effects).
+- 未認証のリクエスト（Web ルートならログインへリダイレクト、API ルートなら `401`）。
+- 権限のない、またはテナントをまたぐリクエスト（`403`。別のテナントにレコードの存在を知られてはいけない場合は `404`）。
+- 不正な入力（期待するフィールドにバリデーションエラーが出ることをアサートする）。
+- 正常系（レスポンス／リダイレクトと、保存されたデータベースの状態／ディスパッチされた副作用の両方をアサートする）。
 
-## 1. Feature Tests (HTTP)
+## 1. フィーチャーテスト（HTTP）
 
-Put feature tests in `tests/` organized by resource (e.g., `tests/posts.rs`, `tests/published_posts.rs`). Use `laravel::testing::prelude::*` and `#[laravel::test]`.
+フィーチャーテストは `tests/` にリソースごとに置きます（例：`tests/posts.rs`、`tests/published_posts.rs`）。`laravel::testing::prelude::*` と `#[laravel::test]` を使います。
 
-Each test gets an isolated `Application` and (with `refresh_database()` in `src/testing.rs`) an isolated database that rolls back automatically.
+各テストには独立した `Application` が渡され、（`src/testing.rs` の `refresh_database()` によって）自動でロールバックされる独立したデータベースが使われます。
 
 ```rust
 use app::jobs::ProcessPost;
@@ -64,47 +64,47 @@ async fn users_can_create_a_post(app: Application) -> laravel::Result<()> {
 }
 ```
 
-### Request Helpers
+### リクエストのヘルパー
 
-- Route URLs: `route!(posts::show, &post)?` and `.assert_redirect_to(route!(posts::index)?)` (available via `laravel::testing::prelude::*`, avoiding hardcoded path strings).
-- Web / Inertia forms: `.form([("key", "value")])` (validation failures redirect back with session errors).
-- JSON APIs: `.json(json!({ ... }))` (sets `Accept: application/json`).
-- Auth: `app.acting_as(&user)` for session auth; `.token("...")` for bearer tokens.
-- Inertia assertions: `.assert_inertia().component("Posts/Index").has("posts")` (see `docs/inertia.md#testing-pages`).
-- Database assertions: `app.assert_database_has`, `assert_database_missing`, `assert_database_count`, `assert_model_exists`, `assert_model_missing`, or query the model directly and use `assert_eq!`.
+- ルートの URL：`route!(posts::show, &post)?` と `.assert_redirect_to(route!(posts::index)?)`（`laravel::testing::prelude::*` で使えるので、パスの文字列を直書きしなくて済みます）。
+- Web／Inertia のフォーム：`.form([("key", "value")])`（バリデーションに失敗すると、セッションのエラー付きで元のページにリダイレクトされます）。
+- JSON API：`.json(json!({ ... }))`（`Accept: application/json` が付きます）。
+- 認証：セッション認証は `app.acting_as(&user)`、Bearer トークンは `.token("...")`。
+- Inertia のアサーション：`.assert_inertia().component("Posts/Index").has("posts")`（`docs/inertia.md#testing-pages` を参照）。
+- データベースのアサーション：`app.assert_database_has`、`assert_database_missing`、`assert_database_count`、`assert_model_exists`、`assert_model_missing`。または、モデルを直接クエリして `assert_eq!` を使います。
 
-## 2. Database, Factories & Seeders
+## 2. データベース、ファクトリ、シーダー
 
-- Always keep `refresh_database()` enabled in `src/testing.rs`. Every test runs in a rolled-back transaction on an isolated database copy, so never write manual table-cleanup code or create tables inside tests (define schema changes in migrations).
-- Never hardcode auto-increment IDs like `1` in assertions—transaction rollbacks do not reset database sequences, so always reference the created model's actual `id`.
-- Create per-test records inline using model factories and named states (e.g., `User::factory().unverified().create().await?`, `Post::factory().for_(Post::user, &user).count(3).create().await?`) so each test clearly shows the data it depends on. Keep each model's factory in the same file as the model.
-- Use `app.seed(seeders::posts).await` only when a test needs a larger fixture graph, and use `seed_once(crate::seeders::roles)` in `src/testing.rs` when almost every test needs shared baseline reference data.
+- `src/testing.rs` の `refresh_database()` は常に有効にしておいてください。各テストは独立したデータベースのコピー上で、ロールバックされるトランザクションの中で実行されます。そのため、テーブルを手動で掃除するコードを書いたり、テストの中でテーブルを作ったりしないでください（スキーマの変更はマイグレーションで定義します）。
+- アサーションに `1` のような自動採番の ID を直書きしないでください。トランザクションをロールバックしてもデータベースのシーケンスはリセットされないので、必ず作成したモデルの実際の `id` を参照します。
+- テストごとのレコードは、モデルのファクトリと名前付きの状態を使ってその場で作ります（例：`User::factory().unverified().create().await?`、`Post::factory().for_(Post::user, &user).count(3).create().await?`）。こうすることで、各テストが依存するデータがはっきり分かります。各モデルのファクトリはモデルと同じファイルに置いてください。
+- `app.seed(seeders::posts).await` は、テストに大きめのデータ一式が必要な場合だけ使います。ほぼすべてのテストで共通の基礎データが必要な場合は、`src/testing.rs` で `seed_once(crate::seeders::roles)` を使います。
 
-## 3. Faking Subsystems
+## 3. サブシステムのフェイク
 
-Always bind the fake handle to a named variable—never `let _ = mail::fake();`, which drops the guard immediately and disables the fake.
+フェイクのハンドルは必ず名前付きの変数に束縛してください。`let _ = mail::fake();` はガードをすぐに破棄してフェイクが無効になるので、使ってはいけません。
 
-| Subsystem | Fake |
+| サブシステム | フェイク |
 | --- | --- |
-| Queues | `let queue = queue::fake();` |
-| Mail | `let mail = mail::fake();` |
-| Notifications | `let notifications = notification::fake();` |
-| Events | `let events = event::fake();` |
-| HTTP client | `let http = client::fake();` |
-| File storage | `let disk = storage::fake("public");` |
-| Broadcasting | `let broadcast = broadcast::fake();` |
-| Feature flags | `let features = feature::fake();` |
-| Processes | `let process = process::fake();` |
+| キュー | `let queue = queue::fake();` |
+| メール | `let mail = mail::fake();` |
+| 通知 | `let notifications = notification::fake();` |
+| イベント | `let events = event::fake();` |
+| HTTP クライアント | `let http = client::fake();` |
+| ファイルストレージ | `let disk = storage::fake("public");` |
+| ブロードキャスト | `let broadcast = broadcast::fake();` |
+| フィーチャーフラグ | `let features = feature::fake();` |
+| プロセス | `let process = process::fake();` |
 
-Prefer faking notifications as a whole (`notification::fake()`) rather than faking individual delivery channels like SMS or Slack separately. For custom application services bound in the container, use `app.swap(MyService::fake())` or `app.swap_as(...)` before sending requests.
+通知は、SMS や Slack のような配信チャネルを個別にフェイクにするより、通知全体（`notification::fake()`）をフェイクにする方を優先してください。コンテナに登録した独自のアプリケーションサービスは、リクエストを送る前に `app.swap(MyService::fake())` や `app.swap_as(...)` で差し替えます。
 
-## 4. Testing Jobs, Listeners, and Scheduled Code Directly
+## 4. ジョブ、リスナー、スケジュール処理を直接テストする
 
-Keep job, listener, and scheduled-task tests in their own focused test files (e.g., `tests/jobs/process_post.rs` or `tests/process_post_job.rs`).
+ジョブ、リスナー、スケジュールされたタスクのテストは、それぞれ目的を絞った専用のテストファイルに置きます（例：`tests/jobs/process_post.rs` や `tests/process_post_job.rs`）。
 
-### Jobs
+### ジョブ
 
-Invoke a single job attempt directly with `app.job(...)` and assert its outcome and side effects:
+`app.job(...)` でジョブを1回だけ直接実行し、その結果と副作用をアサートします。
 
 ```rust
 use app::jobs::ProcessPost;
@@ -129,17 +129,17 @@ async fn processing_a_post_marks_it_ready(app: Application) -> laravel::Result<(
 }
 ```
 
-Available job outcome assertions: `assert_succeeded`, `assert_released`, `assert_released_after`, `assert_deleted`, `assert_failed`, `assert_failed_with::<E>()`. Use `.attempt(n)` when testing retry-dependent behavior.
+使えるジョブの結果のアサーション：`assert_succeeded`、`assert_released`、`assert_released_after`、`assert_deleted`、`assert_failed`、`assert_failed_with::<E>()`。リトライに依存する振る舞いをテストするときは `.attempt(n)` を使います。
 
-### Scheduled Tasks & Domain Actions
+### スケジュールされたタスクとドメインのアクション
 
-Never invoke `schedule:run` in tests. Instead, have your schedule dispatch a job or call a plain async function/service, and invoke that job (`app.job(...)`) or function directly inside a `#[laravel::test]` with `_app: Application` (or `app: Application` if you also use `app.travel(...)` or `app.resolve::<T>()`).
+テストで `schedule:run` を呼び出してはいけません。代わりに、スケジュールからジョブをディスパッチするか普通の async 関数／サービスを呼ぶようにし、そのジョブ（`app.job(...)`）や関数を `_app: Application` を受け取る `#[laravel::test]` の中で直接呼び出してください（`app.travel(...)` や `app.resolve::<T>()` も使う場合は `app: Application`）。
 
-### Time-Dependent Behavior
+### 時刻に依存する振る舞い
 
-Use `app.travel(25.hours())`, `app.travel_to(...)`, `app.freeze_time()`, or `app.freeze_second()` instead of sleeping.
+スリープする代わりに、`app.travel(25.hours())`、`app.travel_to(...)`、`app.freeze_time()`、`app.freeze_second()` を使います。
 
-## Running Tests
+## テストの実行
 
 ```sh
 cargo test
