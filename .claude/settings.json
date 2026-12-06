@@ -40,6 +40,9 @@
             "Edit(.env*)",
             "Edit(**/secrets/**)",
             "mcp__supabase__execute_sql"
+        ],
+        "ask": [
+            "Bash(git commit *)"
         ]
     }
 }
