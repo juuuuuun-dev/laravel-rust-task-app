@@ -1,45 +1,45 @@
 {
-  "permissions": {
-    "allow": [
-      "Bash(cargo test*)",
-      "Bash(cargo build*)",
-      "Bash(cargo clippy*)",
-      "Bash(cargo fmt*)",
-      "Bash(cargo check*)",
-      "Bash(laravel list*)",
-      "Bash(laravel route:list*)",
-      "Bash(laravel migrate:status*)",
-      "Bash(npm run types:check*)",
-      "Bash(npm run check*)",
-      "Bash(git status*)",
-      "Bash(git diff*)",
-      "Bash(git log*)"
-    ],
-    "deny": [
-      "Bash(sudo *)",
-      "Bash(rm *)",
-      "Bash(git push *)",
-      "Bash(git reset *)",
-      "Bash(git rebase *)",
-      "Bash(curl *)",
-      "Bash(wget *)",
-      "Bash(nc *)",
-      "Bash(npm uninstall *)",
-      "Bash(npm remove *)",
-      "Bash(psql *)",
-      "Bash(mysql *)",
-      "Bash(mongod *)",
-      "Read(.env)",
-      "Read(.env.*)",
-      "Read(~/.ssh/**)",
-      "Read(id_rsa)",
-      "Read(id_ed25519)",
-      "Read(**/*token*)",
-      "Read(**/*.key)",
-      "Read(**/*.pem)",
-      "Edit(.env*)",
-      "Edit(**/secrets/**)",
-      "mcp__supabase__execute_sql"
-    ]
-  }
+    "permissions": {
+        "allow": [
+            "Bash(cargo test*)",
+            "Bash(cargo build*)",
+            "Bash(cargo clippy*)",
+            "Bash(cargo fmt*)",
+            "Bash(cargo check*)",
+            "Bash(laravel list*)",
+            "Bash(laravel route:list*)",
+            "Bash(laravel migrate:status*)",
+            "Bash(npm run types:check*)",
+            "Bash(npm run check*)",
+            "Bash(git status*)",
+            "Bash(git diff*)",
+            "Bash(git log*)"
+        ],
+        "deny": [
+            "Bash(sudo *)",
+            "Bash(rm *)",
+            "Bash(git push *)",
+            "Bash(git reset *)",
+            "Bash(git rebase *)",
+            "Bash(curl *)",
+            "Bash(wget *)",
+            "Bash(nc *)",
+            "Bash(npm uninstall *)",
+            "Bash(npm remove *)",
+            "Bash(psql *)",
+            "Bash(mysql *)",
+            "Bash(mongod *)",
+            "Read(.env)",
+            "Read(.env.*)",
+            "Read(~/.ssh/**)",
+            "Read(id_rsa)",
+            "Read(id_ed25519)",
+            "Read(**/*token*)",
+            "Read(**/*.key)",
+            "Read(**/*.pem)",
+            "Edit(.env*)",
+            "Edit(**/secrets/**)",
+            "mcp__supabase__execute_sql"
+        ]
+    }
 }
