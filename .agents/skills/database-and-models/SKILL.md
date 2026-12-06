@@ -1,22 +1,22 @@
 ---
 name: database-and-models
-description: Builds models, relationships, typed queries, migrations, schema changes, and factories in Laravel for Rust. Use when creating or modifying models under src/models/, writing migrations under database/migrations/, querying the database, or defining factories.
+description: Laravel for Rust で、モデル、リレーション、型付きクエリ、マイグレーション、スキーマ変更、ファクトリを作る。src/models/ 配下のモデルを作成・変更するとき、database/migrations/ 配下にマイグレーションを書くとき、データベースにクエリを投げるとき、ファクトリを定義するときに使う。
 ---
 
-# Database, Models & Migrations
+# データベース、モデル、マイグレーション
 
-Consult the installed framework docs (locate via `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`) for full API details: `models.md`, `model-relationships.md`, `migrations.md`, `schema.md`, `queries.md`, `pagination.md`, `factories.md`, and `database.md`.
+API の詳細は、インストール済みフレームワークのドキュメント（`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` で場所を確認）を参照してください：`models.md`、`model-relationships.md`、`migrations.md`、`schema.md`、`queries.md`、`pagination.md`、`factories.md`、`database.md`。
 
-## Models & Relationships
+## モデルとリレーション
 
-- Annotate model structs with `#[model]`. The macro automatically derives `Clone`, `Debug`, and `Serialize`—do not derive them again yourself.
-- Mark columns that have database defaults with `#[default]` so `create!` lets you omit them and returns the database-assigned values. Wrap nullable columns in `Option<T>`.
-- Keep each model, its model-specific enums, its authorization policy, and its factory together in the same `src/models/<model>.rs` file—ordered top-down as model, then policy, then factory—and re-export them from `src/models/mod.rs`.
-- Filter and order with typed model columns (`Post::votes.gt(100) & Post::published_at.is_not_null()`, `Post::published_at.desc()`) so column names and types are checked at compile time.
-- Write records with `create!` and `update!`, using `#[laravel::input(fills = Post)]` fill structs for request data so untrusted fields can never be mass-assigned.
-- Relationships (`#[belongs_to]`, `#[has_many]`, `#[has_one]`, `#[belongs_to_many]`) are never lazy-loaded in Laravel for Rust. Eager load what you need with `.with(...)` (e.g., `.with((Post::user, Post::comments))`), or query them explicitly via `post.comments()`.
-- Use `with_count` instead of loading full relationships just to count them, chunk large datasets rather than loading everything into memory, and pair pagination with a deterministic `order_by` (adding a unique tie-breaker like `Post::id.desc()` when order matters).
-- Never interpolate untrusted input into raw SQL; bind parameters and allow-list any user-chosen sort columns.
+- モデルの構造体には `#[model]` を付けます。このマクロは `Clone`、`Debug`、`Serialize` を自動で derive するので、自分で重ねて derive しないでください。
+- データベースに既定値がある列には `#[default]` を付けます。こうすると `create!` でその列を省略でき、データベースが割り当てた値が返ってきます。NULL を許す列は `Option<T>` で包みます。
+- 各モデル、そのモデル専用の enum、認可ポリシー、ファクトリは同じ `src/models/<model>.rs` ファイルにまとめ（上からモデル、ポリシー、ファクトリの順）、`src/models/mod.rs` から再エクスポートします。
+- 絞り込みと並べ替えには型付きのモデル列を使い（`Post::votes.gt(100) & Post::published_at.is_not_null()`、`Post::published_at.desc()`）、列名と型がコンパイル時にチェックされるようにします。
+- レコードの書き込みには `create!` と `update!` を使い、リクエストのデータには `#[laravel::input(fills = Post)]` の fill 構造体を使って、信頼できないフィールドが一括代入されないようにします。
+- Laravel for Rust のリレーション（`#[belongs_to]`、`#[has_many]`、`#[has_one]`、`#[belongs_to_many]`）は遅延読み込み（Lazy Load）されません。必要なものは `.with(...)` で Eager Load する（例：`.with((Post::user, Post::comments))`）か、`post.comments()` で明示的にクエリしてください。
+- 件数を数えるだけのためにリレーション全体を読み込まず `with_count` を使い、大きなデータセットはすべてメモリに読み込まずチャンクに分け、ページネーションには決定的な `order_by` を組み合わせてください（順序が重要な場合は `Post::id.desc()` のような一意なタイブレーカーを追加する）。
+- 信頼できない入力を生の SQL に埋め込まないでください。パラメータをバインドし、ユーザーが選ぶソート列は許可リストで制限します。
 
 ```rust
 // src/models/post.rs
@@ -43,13 +43,13 @@ pub struct Post {
 }
 ```
 
-## Migrations & Schema
+## マイグレーションとスキーマ
 
-- Generate migrations with `laravel make:migration create_posts_table` (or `cargo run -- make:migration ...`). Migrations are Rust files in `database/migrations/` that compile into the binary via `build.rs`.
-- Migrations are forward-only—there is no `down` function or rollback command. Never edit or rename a migration that has already run in a shared or production environment; write a new forward migration instead. During local development before deploy, you can edit an unshipped migration and rebuild with `laravel migrate:fresh`.
-- Accept `&mut AnyTransaction<'_>` by default so Laravel runs the migration inside a transaction. Accept `&AnyConnection` only when a statement cannot run in a transaction (such as a concurrent PostgreSQL index build or a batched backfill).
-- On MySQL and MariaDB, DDL statements commit implicitly—keep each table change in its own migration file if targeting MySQL.
-- Use the built-in macros for framework-managed tables rather than hand-writing their schemas: `laravel::cache::tables!()`, `laravel::feature::table!()`, `laravel::queue::tables!()`, `laravel::session::table!()`, and `laravel::workflow::tables!()`.
+- マイグレーションは `laravel make:migration create_posts_table`（または `cargo run -- make:migration ...`）で作成します。マイグレーションは `database/migrations/` にある Rust ファイルで、`build.rs` を通してバイナリに組み込まれます。
+- マイグレーションは前方向のみです。`down` 関数やロールバックのコマンドはありません。共有環境や本番環境ですでに実行されたマイグレーションは、編集も名前変更もせず、新しい前方向のマイグレーションを書いてください。デプロイ前のローカル開発中であれば、まだ出していないマイグレーションを編集し、`laravel migrate:fresh` で作り直してかまいません。
+- 既定では `&mut AnyTransaction<'_>` を受け取り、Laravel がマイグレーションをトランザクションの中で実行するようにします。`&AnyConnection` を受け取るのは、トランザクション内で実行できない文（PostgreSQL のインデックスの並行作成や、バッチでの埋め戻しなど）がある場合だけにしてください。
+- MySQL と MariaDB では DDL 文が暗黙的にコミットされます。MySQL を対象にする場合は、テーブルの変更を1つずつ別のマイグレーションファイルに分けてください。
+- フレームワークが管理するテーブルは、スキーマを手書きせず組み込みのマクロを使います：`laravel::cache::tables!()`、`laravel::feature::table!()`、`laravel::queue::tables!()`、`laravel::session::table!()`、`laravel::workflow::tables!()`。
 
 ```rust
 // database/migrations/2026_10_27_143000_create_posts_table.rs

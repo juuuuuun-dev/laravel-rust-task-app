@@ -1,47 +1,48 @@
 ---
 name: inertia-frontend
-description: Builds Inertia v3, React, TypeScript, and Tailwind frontend pages and forms in a Laravel for Rust application. Use when creating or editing files under resources/js/, resources/css/, resources/views/, or wiring Inertia responses and shared props.
+description: Laravel for Rust アプリケーションで、Inertia v3、React、TypeScript、Tailwind を使ったフロントエンドのページやフォームを作る。resources/js/、resources/css/、resources/views/ 配下のファイルを作成・編集するとき、または Inertia のレスポンスや共有 props をつなぐときに使う。
 ---
 
-# Inertia Frontend (React + TypeScript + Vite Plus)
+# Inertia フロントエンド（React + TypeScript + Vite Plus）
 
-Consult `<docs>/inertia.md` (via `.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh`) for Laravel for Rust's server-side Inertia integration (rendering, deferred/live props, flash data, error pages, SSR, and testing). For client-side Inertia v3 APIs (`@inertiajs/react`, `<Form>`, `useForm`, persistent layouts, manual visits, scroll management), you can also consult the official Inertia docs at https://inertiajs.com/docs/v3—just note that server-side examples there are written in Laravel PHP, so always check the installed `<docs>/inertia.md` for the Rust API.
+Laravel for Rust のサーバー側の Inertia 連携（描画、遅延／ライブ props、フラッシュデータ、エラーページ、SSR、テスト）については、`<docs>/inertia.md`（`.agents/skills/writing-laravel-rust-apps/scripts/docs-path.sh` で場所を確認）を参照してください。クライアント側の Inertia v3 の API（`@inertiajs/react`、`<Form>`、`useForm`、永続レイアウト、手動の画面遷移、スクロールの管理）については、公式の Inertia ドキュメント https://inertiajs.com/docs/v3 も参照できます。ただし、そこにあるサーバー側の例は Laravel PHP で書かれているので、Rust の API は必ずインストール済みの `<docs>/inertia.md` で確認してください。
 
-## Layout
+## 構成
 
-- `resources/js/app.tsx` — Inertia client entry point.
-- `resources/js/pages/` — Page components matching `inertia::render("Posts/Index", ...)` → `resources/js/pages/Posts/Index.tsx`.
-- `resources/js/pages/Error.tsx` — Custom Inertia error page.
-- `resources/views/app.html` — Root HTML template.
-- `resources/css/app.css` — Tailwind CSS v4 entry point.
-- `src/http/middleware/handle_inertia_requests.rs` — Shared props, root view, error page, and asset versioning.
+- `resources/js/app.tsx` — Inertia のクライアント側のエントリーポイント。
+- `resources/js/pages/` — ページコンポーネント。`inertia::render("Posts/Index", ...)` は `resources/js/pages/Posts/Index.tsx` に対応します。
+- `resources/js/pages/Error.tsx` — 独自の Inertia エラーページ。
+- `resources/views/app.html` — ルートの HTML テンプレート。
+- `resources/css/app.css` — Tailwind CSS v4 のエントリーポイント。
+- `src/http/middleware/handle_inertia_requests.rs` — 共有 props、ルートのビュー、エラーページ、アセットのバージョン管理。
 
-Put reusable components in `resources/js/components/`, layouts in `resources/js/layouts/`, and shared types in `resources/js/types/`. Keep types used by only one page in the page file.
+再利用するコンポーネントは `resources/js/components/`、レイアウトは `resources/js/layouts/`、共有の型は `resources/js/types/` に置きます。1つのページでしか使わない型はそのページのファイルに書いてください。
 
-## Backend-to-Frontend Conventions
+## バックエンドからフロントエンドへの規約
 
-- Render pages from `web` routes using `inertia::render("Resource/Page", props! { ... })`. Inertia routes must run `HandleInertiaRequests` (registered on the `web` middleware group in `src/app.rs`).
-- Pass only the props the page needs—avoid dumping sensitive columns (like password hashes or tokens) into serialized props.
-- Use `HandleInertiaRequests::share` for shared props, such as an authenticated user summary or the app name.
-- For a one-time message after a form submission, call `inertia::flash` before returning the redirect. Read the message from `usePage().flash` and check its type before rendering it, for example with `typeof toast === 'string'`.
-- The starter's `props.status` comes from session flash, such as a notice set with `Redirect::with` before Inertia middleware runs. See `inertia.md#expired-pages` in the installed docs for that pattern.
-- Return `redirect!(...)` or `Redirect::to(...)` after `POST`/`PUT`/`PATCH`/`DELETE` handlers so Inertia follows the redirect cleanly. Validation errors automatically redirect back with errors attached to the form.
+- ページは `web` ルートから `inertia::render("Resource/Page", props! { ... })` で描画します。Inertia のルートでは `HandleInertiaRequests` が実行される必要があります（`src/app.rs` の `web` ミドルウェアグループに登録済み）。
+- props にはページに必要なものだけを渡します。パスワードのハッシュやトークンのような機密の列を、シリアライズされる props にまるごと入れないでください。
+- 認証済みユーザーの概要やアプリ名のような共有 props には `HandleInertiaRequests::share` を使います。
+- フォーム送信後の一度きりのメッセージは、リダイレクトを返す前に `inertia::flash` を呼びます。メッセージは `usePage().flash` から読み、表示する前に型を確かめてください（例：`typeof toast === 'string'`）。
+- スターターの `props.status` は、Inertia のミドルウェアが実行される前に `Redirect::with` で設定した通知など、セッションのフラッシュから来ます。このパターンについては、インストール済みドキュメントの `inertia.md#expired-pages` を参照してください。
+- `POST`／`PUT`／`PATCH`／`DELETE` のハンドラの後は `redirect!(...)` か `Redirect::to(...)` を返し、Inertia がきれいにリダイレクトを追えるようにします。バリデーションエラーは、エラーをフォームに付けた状態で自動的に元のページへリダイレクトされます。
 
-## React, Inertia v3 & Tailwind v4 Conventions
+## React、Inertia v3、Tailwind v4 の規約
 
-- Type every page component's props explicitly to match the Rust `props! { ... }` payload.
-- Always use Inertia's `<Link>` component (not `<a>` tags) for internal links so navigation stays client-side.
-- Prefer Inertia's `<Form>` component from `@inertiajs/react` for form submissions (it handles CSRF, validation errors, `processing`, and resets cleanly). Use `useForm` only when you need programmatic control, and never submit raw `<form>` elements without Inertia.
-- Always handle the initial `undefined` state with a loading or skeleton state when rendering deferred props.
-- Configure Tailwind CSS v4 theme tokens in `resources/css/app.css` with `@import "tailwindcss";` and `@theme` (do not create a `tailwind.config.js`). Avoid deprecated v3 utilities (`bg-opacity-*` → `bg-blue-500/50`, `flex-shrink-*` → `shrink-*`, `flex-grow-*` → `grow-*`), prefer `gap-*` over margins for spacing between siblings, and match existing `dark:` variants if the app supports dark mode.
-- If SSR is enabled, keep initial server and client renders identical—pass timestamps, locale, or random values from Rust props, or initialize browser-only state inside `useEffect`.
-- If frontend changes aren't appearing or you hit a Vite manifest error, run `npm run build` (or ensure `npm run dev` is running).
+- すべてのページコンポーネントの props には、Rust の `props! { ... }` の内容に合わせて明示的に型を付けます。
+- アプリ内のリンクには、画面遷移がクライアント側で完結するよう、必ず Inertia の `<Link>` コンポーネントを使います（`<a>` タグは使わない）。
+- フォームの送信には `@inertiajs/react` の Inertia の `<Form>` コンポーネントを優先して使います（CSRF、バリデーションエラー、`processing`、リセットをきれいに扱ってくれます）。`useForm` はプログラムから細かく制御したい場合だけ使い、Inertia を通さずに素の `<form>` 要素を送信しないでください。
+- 遅延 props を描画するときは、最初の `undefined` の状態を必ずローディングやスケルトンの表示で扱ってください。
+- Tailwind CSS v4 のテーマトークンは `resources/css/app.css` で `@import "tailwindcss";` と `@theme` を使って設定します（`tailwind.config.js` は作らない）。v3 の非推奨のユーティリティ（`bg-opacity-*` → `bg-blue-500/50`、`flex-shrink-*` → `shrink-*`、`flex-grow-*` → `grow-*`）は避け、兄弟要素の間隔にはマージンより `gap-*` を優先し、アプリがダークモードに対応している場合は既存の `dark:` バリアントに合わせてください。
+- SSR が有効な場合は、サーバーとクライアントの最初の描画を同じにしてください。タイムスタンプ、ロケール、ランダムな値は Rust の props から渡すか、ブラウザでしか使えない状態は `useEffect` の中で初期化します。
+- フロントエンドの変更が反映されない場合や、Vite のマニフェストのエラーが出た場合は、`npm run build` を実行してください（または `npm run dev` が動いていることを確認する）。
 
-## Verification Commands
+## 確認用のコマンド
 
 ```sh
-npm run types:check   # TypeScript typecheck (tsc --noEmit)
-npm run check         # Vite Plus lint/format check
-npm run build         # Production frontend build
-npm run build:ssr     # Production client + SSR build
+npm run types:check   # TypeScript の型チェック（tsc --noEmit）
+npm run check         # Vite Plus のリント／フォーマットのチェック
+npm run test          # フロントエンドのテスト（監視モードは npm run test:watch）
+npm run build         # 本番用のフロントエンドのビルド
+npm run build:ssr     # 本番用のクライアント + SSR のビルド
 ```
