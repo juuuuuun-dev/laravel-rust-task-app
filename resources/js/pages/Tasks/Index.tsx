@@ -1,4 +1,6 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, usePage } from '@inertiajs/react';
+
+import type { SharedProps } from '../../types';
 
 type Task = {
     id: number;
@@ -21,11 +23,23 @@ type Props = {
 };
 
 export default function Index({ tasks, weather }: Props) {
+    const { auth } = usePage<SharedProps>().props;
+
     return (
         <>
             <Head title="Tasks" />
             <main className="mx-auto max-w-xl px-4 py-10">
-                <h1 className="text-2xl font-bold text-neutral-900">Tasks</h1>
+                <div className="flex items-center justify-between gap-3">
+                    <h1 className="text-2xl font-bold text-neutral-900">Tasks</h1>
+                    <div className="flex items-center gap-3 text-sm text-neutral-500">
+                        {auth.user && <span>{auth.user.name}</span>}
+                        <Form action="/logout" method="post">
+                            <button type="submit" className="text-neutral-900 underline">
+                                Log out
+                            </button>
+                        </Form>
+                    </div>
+                </div>
                 {weather && (
                     <p className="mt-1 text-sm text-neutral-500">
                         {weather.icon} Tokyo {Math.round(weather.temperature)}°C · {weather.description} · H:

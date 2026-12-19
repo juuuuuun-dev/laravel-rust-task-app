@@ -1,4 +1,7 @@
+import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+
+import type { SharedProps } from '../types';
 
 import laravel from '../../images/laravel.svg';
 import sky from '../../images/sky.webp';
@@ -10,10 +13,30 @@ interface Props {
 const docs = 'https://laravel.com/rust/docs';
 
 export default function Welcome({ laravelVersion }: Props) {
+    const { auth } = usePage<SharedProps>().props;
+    const linkClass = 'font-medium text-neutral-900 underline underline-offset-4';
+
     return (
         <>
             <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-white text-[#706f6c]">
                 <Terrain />
+
+                <nav className="absolute top-6 right-6 flex items-center gap-4 text-sm">
+                    {auth.user ? (
+                        <Link href="/tasks" className={linkClass}>
+                            Tasks
+                        </Link>
+                    ) : (
+                        <>
+                            <Link href="/login" className={linkClass}>
+                                Log in
+                            </Link>
+                            <Link href="/register" className={linkClass}>
+                                Register
+                            </Link>
+                        </>
+                    )}
+                </nav>
 
                 <footer className="absolute inset-x-0 bottom-6 flex items-center justify-center gap-4">
                     <img
