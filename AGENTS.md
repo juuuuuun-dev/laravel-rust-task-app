@@ -47,6 +47,10 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `testing-laravel-rust-apps` — Writing feature tests, database/factory/seeder setup, faking subsystems, and testing jobs and scheduled code directly.
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
 
+## Code review
+
+After finishing a feature addition, bug fix, or refactor that touches `src/`, `tests/`, `database/`, or `resources/js/`, run the `code-reviewer` subagent on the change before reporting the work as done, then fix any 🔴 findings. When the change touches handlers, routes, middleware, models, migrations, config, `src/app.rs`, `src/services/`, or dependency manifests, also run the `security-reviewer` subagent in parallel. A Stop hook (`.claude/hooks/review-gate.sh`) enforces this.
+
 ## Project-specific rules
 
 Read and follow @.agents/project-rules.md before making changes.
