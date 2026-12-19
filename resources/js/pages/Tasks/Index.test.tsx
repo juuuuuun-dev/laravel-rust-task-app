@@ -5,6 +5,7 @@ import Index from './Index';
 vi.mock('@inertiajs/react', async (importOriginal) => ({
     ...(await importOriginal()),
     Head: () => null,
+    usePage: () => ({ props: { auth: { user: { id: 1, name: 'Taylor', email: 'taylor@example.com' } } } }),
 }));
 
 describe('Tasks/Index', () => {
@@ -24,6 +25,13 @@ describe('Tasks/Index', () => {
         expect(screen.getByText('Buy milk')).toBeInTheDocument();
         expect(screen.getByText('Write report')).toBeInTheDocument();
         expect(screen.getByText('Due Friday')).toBeInTheDocument();
+    });
+
+    it('shows the signed-in user and a log out button', () => {
+        render(<Index tasks={[]} weather={null} />);
+
+        expect(screen.getByText('Taylor')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
     });
 
     it('marks completed tasks visually', () => {
