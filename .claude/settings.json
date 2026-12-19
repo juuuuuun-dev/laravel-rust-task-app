@@ -18,9 +18,7 @@
         "deny": [
             "Bash(sudo *)",
             "Bash(rm *)",
-            "Bash(git push *)",
             "Bash(git reset *)",
-            "Bash(git rebase *)",
             "Bash(curl *)",
             "Bash(wget *)",
             "Bash(nc *)",
