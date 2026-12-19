@@ -1,4 +1,4 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 
 import type { SharedProps } from '../../types';
 
@@ -33,6 +33,9 @@ export default function Index({ tasks, weather }: Props) {
                     <h1 className="text-2xl font-bold text-neutral-900">Tasks</h1>
                     <div className="flex items-center gap-3 text-sm text-neutral-500">
                         {auth.user && <span>{auth.user.name}</span>}
+                        <Link href="/settings/two-factor" className="text-neutral-900 underline">
+                            Security
+                        </Link>
                         <Form action="/logout" method="post">
                             <button type="submit" className="text-neutral-900 underline">
                                 Log out
