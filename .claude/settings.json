@@ -39,9 +39,7 @@
             "Edit(**/secrets/**)",
             "mcp__supabase__execute_sql"
         ],
-        "ask": [
-            "Bash(git commit *)"
-        ]
+        "ask": ["Bash(git commit *)"]
     },
     "hooks": {
         "PostToolUse": [
