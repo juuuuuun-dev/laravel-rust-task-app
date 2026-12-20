@@ -28,7 +28,7 @@ Things that matter most here, roughly in priority order:
 2. **Obvious security slips** — a handler with no policy/ownership check, request data bypassing `Valid<T>`. Flag these briefly; the in-depth security review (attack scenarios, injection, data exposure, dependencies) is `security-reviewer`'s job, so don't duplicate it.
 3. **Database** — migrations must be forward-only (no editing already-applied migrations), indexes/foreign keys for new relations, N+1 queries in index handlers.
 4. **Conventions** — handlers lean and resource-oriented (`index/show/create/store/edit/update/destroy`); non-CRUD operations go in a focused sub-resource module, not custom verbs. Factory and policy live in the model's file. No speculative repositories/wrappers. Comments only for a non-obvious *why*.
-5. **Tests** — new behavior has HTTP feature tests (`app.get`, `app.post`, …) with subsystem fakes where relevant; jobs/listeners/scheduled code tested directly. Flag behavior changes with no test, and tests that only exercise framework behavior.
+5. **Tests** — new behavior has HTTP feature tests (`app.get`, `app.post`, …) with subsystem fakes where relevant; jobs/listeners/scheduled code tested directly. Behavior changes (new feature, bug fix) with no test are a 🔴 必須修正 per `.agents/project-rules.md`; also flag tests that only exercise framework behavior (🟡).
 6. **Frontend** — TypeScript types match server props, forms use Inertia helpers consistently with sibling pages, no `any` papering over a real type.
 
 ## 3. Run the cheap automated checks
