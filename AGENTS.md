@@ -15,6 +15,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `database/migrations/` — SQL migrations.
 - `resources/js/pages/` — Inertia React page components.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
+- `e2e/` — Playwright browser tests; `e2e/server.ts` serves the app on port 8100 against a throwaway SQLite database.
 
 ## Commands
 
@@ -25,6 +26,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - Typecheck frontend: `npm run types:check`
 - Lint/format frontend: `npm run check` / `npm run check:fix`
 - Run frontend tests: `npm run test` (or `npm run test:watch` for watch mode)
+- Run browser tests: `npm run test:e2e` (first time: `npx playwright install chromium`)
 - Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
 
 ## Conventions
