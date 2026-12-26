@@ -1,7 +1,10 @@
 import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/react';
 
+import { resolvePage } from './resolvePage';
+
 void createInertiaApp({
+    resolve: resolvePage,
     serverHead: true,
     progress: {
         color: '#F53003',
