@@ -8,12 +8,12 @@ use laravel::testing::prelude::*;
 use serde_json::json;
 
 fn current_code(secret: &str) -> String {
-    let bytes = totp_rs::Secret::Encoded(secret.to_owned()).to_bytes().unwrap();
-
-    totp_rs::TOTP::new(totp_rs::Algorithm::SHA1, 6, 1, 30, bytes, None, String::new())
+    totp_rs::Builder::new()
+        .with_secret(totp_rs::Secret::try_from_base32(secret).unwrap())
+        .build()
         .unwrap()
         .generate_current()
-        .unwrap()
+        .to_string()
 }
 
 fn pending_login(user_id: i64) -> serde_json::Value {

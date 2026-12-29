@@ -3,17 +3,17 @@ use app::http::handlers::settings::{two_factor, two_factor_confirmation, two_fac
 use app::http::handlers::tasks;
 use app::models::User;
 use app::services::two_factor as totp;
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::testing::prelude::*;
 use serde_json::json;
 
 fn current_code(secret: &str) -> String {
-    let bytes = totp_rs::Secret::Encoded(secret.to_owned()).to_bytes().unwrap();
-
-    totp_rs::TOTP::new(totp_rs::Algorithm::SHA1, 6, 1, 30, bytes, None, String::new())
+    totp_rs::Builder::new()
+        .with_secret(totp_rs::Secret::try_from_base32(secret).unwrap())
+        .build()
         .unwrap()
         .generate_current()
-        .unwrap()
+        .to_string()
 }
 
 fn pending_login(user_id: i64) -> serde_json::Value {
@@ -173,6 +173,39 @@ async fn users_can_enable_and_confirm_two_factor(app: Application) -> laravel::R
         .assert_session_present("recovery_codes");
 
     assert!(User::find_or_fail(user.id).await?.has_two_factor_enabled());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_setup_page_shows_a_qr_code_until_two_factor_is_confirmed(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    app.post(route!(two_factor::store)?).acting_as(&user).await;
+
+    let mut user = User::find_or_fail(user.id).await?;
+    let secret = user.two_factor_secret.as_deref().cloned().expect("secret is stored");
+
+    app.get(route!(two_factor::show)?)
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("settings/TwoFactor")
+        .equals("secret", secret.as_str())
+        .equals("qr_code", totp::qr_code_base64(&secret, &user.email)?);
+
+    update!(user {
+        two_factor_confirmed_at: laravel::now()
+    })
+    .await?;
+
+    app.get(route!(two_factor::show)?)
+        .acting_as(&user)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("secret", json!(null))
+        .equals("qr_code", json!(null));
 
     Ok(())
 }
