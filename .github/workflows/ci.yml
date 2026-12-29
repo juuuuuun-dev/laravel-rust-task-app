@@ -76,6 +76,9 @@ jobs:
               run: npm run check
 
             - name: Test
+              env:
+                  # laravel-vite-plugin mistakes Vitest for the Vite dev server and refuses to start in CI...
+                  LARAVEL_BYPASS_ENV_CHECK: 1
               run: npm run test
 
             - name: Build assets
