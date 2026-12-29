@@ -10,7 +10,13 @@
         "esModuleInterop": true,
         "skipLibCheck": true,
         "forceConsistentCasingInFileNames": true,
-        "types": ["vite/client", "node", "@vgpu/wgsl/wgsl-types", "vitest/globals", "@testing-library/jest-dom"],
+        "types": [
+            "vite/client",
+            "node",
+            "@vgpu/wgsl/wgsl-types",
+            "vite-plus/test/globals",
+            "@testing-library/jest-dom"
+        ],
         "paths": {
             "@/*": ["./resources/js/*"]
         }
