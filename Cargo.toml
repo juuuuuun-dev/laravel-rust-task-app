@@ -11,7 +11,7 @@ name = "app"
 
 [dependencies]
 hex = "0.4"
-laravel-rust = { version = "0.1", features = ["database-postgres", "database-sqlite", "redis", "sqs"] }
+laravel-rust = { version = "0.5", features = ["database-postgres", "database-sqlite", "redis", "sqs"] }
 mimalloc = "0.1"
 rand = "0.10.5"
 serde = { version = "1", features = ["derive"] }
