@@ -25,6 +25,16 @@ Laravel for Rust has extensive and thorough [documentation](https://laravel.com/
 
 In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
 
+## Security Checks
+
+[`security.yml`](.github/workflows/security.yml) runs on every pull request, on pushes to `main`, and weekly:
+
+- **Dependencies** — `cargo audit` and `npm audit` fail the build on known vulnerabilities (npm: high severity and above).
+- **Secrets** — gitleaks scans the commit history and current files, and fails the build when it detects a credential.
+- **CodeQL** — static analysis of Rust, TypeScript, and the workflows. Findings appear in the repository's Security tab.
+
+Dependabot opens weekly update pull requests. When a check reports a finding, give the output to Claude Code to assess whether the app is affected, then fix it and run the tests. If a secret was committed, revoke it first; removing it from the code is not enough.
+
 ## Security Vulnerabilities
 
 If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
